@@ -33,6 +33,17 @@ Before making a pull request
 1. Wait for the GitHub tests to pass. You may have to re-run failing tests—server restarts or race conditions may interfere with them. We have reduced them greatly, but some are impossible to avoid.
 1. Make your pull request. Work in progress pull requests are great too. A pull request must be reviewed before it can be merged.
 
+### If you change the core Kiln code in a way that might not work on the previous version of Kiln
+
+The features in Kiln always run on the latest release of Kiln, not your changed code in your PR. This is so we can test that our PRs run on the same checked out code that users will get.
+
+* change the package.json version
+    * add a - to the current version number, describe the fix in that name
+* Publish a tag to the NPM repository with a descriptive name for your new feature
+* Update the kiln version in the workflow files to the name of that tag
+* Make a note in the PR body so Michelle can follow her workflow to return to the stock version of ALKiln
+* Optionally: restore the workflows to point to it, make a new PR that bumps version of the main version of ALKiln
+
 ## Running internal tests
 
 ### Setup and takedown
