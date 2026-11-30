@@ -12,7 +12,7 @@ inputs:
   # strange considering we're controlling everything through the action, but
   # that actually doesn't touch the npm version that's pulled in.
   ALKILN_VERSION:
-    description: 'Version of ALKiln to get from npm, or "checkout" to use the code from this action.'
+    description: 'Version of ALKiln to get from npm.'
     required: false
     default: '^5.0.0'
   MAX_SECONDS_FOR_SETUP:
@@ -116,17 +116,12 @@ runs:
         node-version: "24.x"
         package-manager-cache: false
 
-    - name: "💡 ALK0026 INFO: Install ALKiln"
+    - name: "💡 ALK0026 INFO: Install ALKiln directly from npm"
       shell: bash
       run: |
-        log="💡 ALK0026 INFO: Install ALKiln ($ALKILN_VERSION)"
+        log="💡 ALK0026 INFO: Install ALKiln directly from npm"
         echo -e "\n$log" >> "${{ env.DEBUG_PATH }}"
-        package="@suffolklitlab/alkiln@$ALKILN_VERSION"
-        if [[ "$ALKILN_VERSION" == "checkout" ]]; then
-          archive=$(npm pack "$GITHUB_ACTION_PATH" --ignore-scripts --silent --pack-destination "$RUNNER_TEMP")
-          package="$RUNNER_TEMP/$archive"
-        fi
-        npm install -g --ignore-scripts "$package"
+        npm install -g --ignore-scripts "@suffolklitlab/alkiln@$ALKILN_VERSION"
 
         BROWSER="$(
           command -v google-chrome-stable ||
