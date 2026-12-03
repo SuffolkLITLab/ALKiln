@@ -46,6 +46,16 @@ Format:
 
 <!-- ## [Unreleased] -->
 
+## [5.17.3] - 2026-12-03
+
+### Fixed
+
+- Preserve the selected state of checkboxes with a default value when docassemble omits `aria-checked` from their labels.
+
+### Internal
+
+- Moved actions' checkout to v7
+
 ## [5.17.2] - 2026-10-29
 
 ### Added
