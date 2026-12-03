@@ -221,7 +221,7 @@ runs:
     # Download artifacts folder internally to create action output
     - name: "💡 ALK0183 INFO: Get uploaded artifacts folder"
       if: ${{ always() }}
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@v7
       with:
         name: ${{ env.ARTIFACT_FOLDER }}
 
