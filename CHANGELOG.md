@@ -51,12 +51,15 @@ Format:
 - Updated many dependencies
 - Updated nodejs version
 - Allow servers hosted on http, not just https
+- Tweaked some report messages around sign-in success or failure
+- Print a red "F" that some test failures were missing
 
 ### Internal
 
 - Add .nvmrc to help manage node versions
 - Add "engine" with node to give warnings for incorrect versions of node
 - For making Scenario filename unique on retry, replaced timestamp with a short (6 character) unique id. Timestamps have been insufficient recently.
+- Add and tweak some internal logs
 
 ## [5.17.2] - 2026-10-29
 
