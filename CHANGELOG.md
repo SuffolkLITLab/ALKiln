@@ -44,7 +44,11 @@ Format:
 - 
 -->
 
-<!-- ## [Unreleased] -->
+## [Unreleased]
+
+### Changed
+
+- **BEWARE!** Downgraded `download-artifact` v8 to v7 to match our `upload-artifact` to avoid CI errors. **Test authors, avoid using** `uses: actions/download-artifact@v8` **in your ALKiln Sandbox tests workflow files**. You may otherwise get failing workflows in GitHub even when all your ALKiln tests pass. See https://github.com/actions/upload-artifact/issues/811.
 
 ## [5.17.3] - 2026-12-03
 
