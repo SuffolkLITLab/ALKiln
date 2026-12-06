@@ -48,6 +48,7 @@ Format:
 
 ### Changed
 
+- **BEWARE! Test authors should avoid using** `uses: actions/download-artifact@v8` **in your ALKiln Sandbox tests workflow files**. You may otherwise get flaky failing workflows in GitHub even when all your ALKiln tests pass. See https://github.com/actions/upload-artifact/issues/835. Downgraded `download-artifact` v8 to v7 to match our `upload-artifact` trying to avoid flaky CI errors.
 - Updated many dependencies
 - Updated nodejs version
 - Allow servers hosted on http, not just https
@@ -60,6 +61,16 @@ Format:
 - Add "engine" with node to give warnings for incorrect versions of node
 - For making Scenario filename unique on retry, replaced timestamp with a short (6 character) unique id. Timestamps have been insufficient recently.
 - Add and tweak some internal logs
+
+## [5.17.3] - 2026-12-03
+
+### Fixed
+
+- Preserve the selected state of checkboxes with a default value when docassemble omits `aria-checked` from their labels.
+
+### Internal
+
+- Moved `checkout` actions' to v7
 
 ## [5.17.2] - 2026-10-29
 
