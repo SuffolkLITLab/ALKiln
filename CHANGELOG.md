@@ -44,12 +44,14 @@ Format:
 - 
 -->
 
-## [Unreleased]
+<!-- ## [Unreleased] -->
+
+## [5.17.4] - 2026-12-07
 
 ### Changed
 
 - **BEWARE! Test authors should avoid using** `uses: actions/download-artifact@v8` **in your ALKiln Sandbox tests workflow files**. You may otherwise get flaky failing workflows in GitHub even when all your ALKiln tests pass. See https://github.com/actions/upload-artifact/issues/835. Downgraded `download-artifact` v8 to v7 to match our `upload-artifact` trying to avoid flaky CI errors.
-- Updated many dependencies
+- Updated dependencies
 - Updated nodejs version
 - Allow servers hosted on http, not just https
 - Tweaked some report messages around sign-in success or failure
