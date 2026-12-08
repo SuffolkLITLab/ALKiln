@@ -44,7 +44,13 @@ Format:
 - 
 -->
 
-<!-- ## [Unreleased] -->
+<!-- Add metadata to some logs -->
+
+## [Unreleased]
+
+### Changed
+
+- A couple prominent logs now contain the version of ALKiln the test runner is currently using and the file in which the artifact is stored. Closes [#970](https://github.com/SuffolkLITLab/ALKiln/issues/970).
 
 ## [5.17.4] - 2026-12-07
 
