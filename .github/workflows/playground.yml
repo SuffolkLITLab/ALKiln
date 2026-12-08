@@ -34,8 +34,7 @@ jobs:
       SERVER_URL: ${{ secrets.SERVER_URL }}
       DOCASSEMBLE_DEVELOPER_API_KEY: ${{ secrets.DOCASSEMBLE_DEVELOPER_API_KEY }}
 
-      #### Developer note: You can probably leave out these specific
-      #### environment variables.
+      #### Developer note: Ignore these environment variables
       PLAYGROUND_EMAIL: ${{ secrets.PLAYGROUND_EMAIL }}
       PLAYGROUND_PASSWORD: ${{ secrets.PLAYGROUND_PASSWORD }}
       PLAYGROUND_ID: ${{ secrets.PLAYGROUND_ID }}
@@ -60,24 +59,37 @@ jobs:
       # Place the root directory in this branch to access relative paths to action files
       - uses: actions/checkout@v7
 
+      #### Developer note: Ignore this block
+      - name: Find the npm version of ALKiln in this commit
+        shell: bash
+        run: |
+          ALK_VERSION_AT_COMMIT=$(node -e "console.log(require('./package.json').version);")
+          echo "ALK_VERSION_AT_COMMIT=$ALK_VERSION_AT_COMMIT" >> "$GITHUB_ENV"
+
       #### Developer note: you'll need to replace `uses: ./`
       #### with the path to ALKiln’s repository name and branch name. For example,
       #### for version 5, use the branch name `v5`: `uses: suffolkLITLab/ALKiln@v5`
       - uses: ./
-        #### Developer note: You can probably leave this out
+        #### Developer note: You can probably leave out this `env` section
         env:
-          ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
-        with:
-          #### Developer note: Required ALKiln inputs. You can read more at
-          #### https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#githubNyou-inputs
-          SERVER_URL: "${{ env.SERVER_URL }}"
-          DOCASSEMBLE_DEVELOPER_API_KEY: "${{ env.DOCASSEMBLE_DEVELOPER_API_KEY }}"
-          #### Developer note: See https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#optional-inputs
-          #### You can probably leave this out
-          ALKILN_MAX_RANDOM_TESTS_PER_SCENARIO: 10
-          # Internal: docassemble changes sometimes break @a11y tests. That is
+          # docassemble changes sometimes break @a11y tests. That is
           # a da problem, not ours. We will trigger these tests manually when we
           # want to check up on this.
+          ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
+          # Set the version of ALKiln in this order of precedence:
+          # 1. Workflow input
+          # 2. GitHub `vars` object
+          # 3. GitHub `secrets` object
+          # 4. The version in the current commit which we calculated above
+          # Avoids devs updating experimental versions manually for feats, fixes
+          ALKILN_VERSION: "${{ (github.event.inputs.alkiln_version && format('{0}', github.event.inputs.alkiln_version)) || vars.ALKILN_VERSION || secrets.ALKILN_VERSION || env.ALK_VERSION_AT_COMMIT }}"
+        with:
+          # Required ALKiln inputs. You can read more at
+          # https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#githubNyou-inputs
+          SERVER_URL: "${{ env.SERVER_URL }}"
+          DOCASSEMBLE_DEVELOPER_API_KEY: "${{ env.DOCASSEMBLE_DEVELOPER_API_KEY }}"
+          #### Developer note: Ignore the rest
+          #### See https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#optional-inputs
+          ALKILN_MAX_RANDOM_TESTS_PER_SCENARIO: 10
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
-          #### Developer note: You can probably leave this out
-          # ALKILN_VERSION: 
+          ALKILN_VERSION: "${{ env.ALKILN_VERSION }}"

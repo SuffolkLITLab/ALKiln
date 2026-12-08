@@ -19,6 +19,9 @@ on:
         description: 'Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)'
         required: false
         default: false
+      alkiln_version:
+        required: false
+        description: 'Version of ALKiln to use if different from the version of the current commit.'
   schedule:
     - cron: "0 1 * * SUN"
 
@@ -112,6 +115,12 @@ jobs:
           echo "USER1_EMAIL=${{ steps.github_server.outputs.DA_ADMIN_EMAIL }}" >> $GITHUB_ENV
           echo "USER1_PASSWORD=${{ steps.github_server.outputs.DA_ADMIN_PASSWORD }}" >> $GITHUB_ENV
 
+      - name: Find the npm version of ALKiln in this commit
+        shell: bash
+        run: |
+          ALK_VERSION_AT_COMMIT=$(node -e "console.log(require('./package.json').version);")
+          echo "ALK_VERSION_AT_COMMIT=$ALK_VERSION_AT_COMMIT" >> "$GITHUB_ENV"
+
       - name: "ALKiln - Run if docassemble packages get installed correctly"
         if: ${{ success() }}
         id: alkiln
@@ -121,6 +130,13 @@ jobs:
           # a da problem, not ours. We will trigger these tests manually when we
           # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
+          # Set the version of ALKiln in this order of precedence:
+          # 1. Workflow input
+          # 2. GitHub `vars` object
+          # 3. GitHub `secrets` object
+          # 4. The version in the current commit which we calculated above
+          # Avoids devs updating experimental versions manually for feats, fixes
+          ALKILN_VERSION: "${{ (github.event.inputs.alkiln_version && format('{0}', github.event.inputs.alkiln_version)) || vars.ALKILN_VERSION || secrets.ALKILN_VERSION || env.ALK_VERSION_AT_COMMIT }}"
         with:
           # Required inputs. See
           # https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#sandbox-inputs
@@ -128,4 +144,4 @@ jobs:
           DOCASSEMBLE_DEVELOPER_API_KEY: "${{ steps.github_server.outputs.DOCASSEMBLE_DEVELOPER_API_KEY }}"
           INSTALL_METHOD: "server"
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
-          # ALKILN_VERSION: 
+          ALKILN_VERSION: "${{ env.ALKILN_VERSION }}"
