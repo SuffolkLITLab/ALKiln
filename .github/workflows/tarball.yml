@@ -1,0 +1,34 @@
+name: Tarball practice
+
+on:
+  push:
+
+jobs:
+
+  tarball:
+    runs-on: ubuntu-latest
+
+    name: Make tarball
+    steps:
+      # Place the root directory in this branch to access relative paths to action files
+      - uses: actions/checkout@v7
+
+      #### Test author: Ignore this block
+      - name: "Set up npm pack tarball to mimic author install"
+        uses: actions/setup-node@v6
+        with:
+          node-version: "26.x"
+          package-manager-cache: false
+
+      #### Test author: Ignore this block
+      # Use the code in this branch to build the exact tarball that
+      # `npm publish` would upload
+      - name: "Build ALKiln tarball from this commit on PRs"
+        id: pack
+        # During weekly cron jobs, use the npm release instead of our tarball
+        if: github.event_name != 'schedule'
+        run: |
+          mkdir ./alkiln-packed
+          npm pack --pack-destination ./alkiln-packed
+          tarball="$(ls -t ./alkiln-packed/*.tgz | head -n 1)"
+          echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
