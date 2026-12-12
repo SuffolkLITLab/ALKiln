@@ -13,7 +13,7 @@ on:
         default: false
         type: boolean
         description: 'Show the docker logs while building the GitHub server container. It will also save the docker log artifact. This might show sensitive config information.'
-      #### Developer note: You can probably leave this out
+      #### Test author: You can probably leave this out
       enable_tmate:
         type: boolean
         description: 'Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)'
@@ -25,7 +25,7 @@ on:
 jobs:
 
   sandbox-da-tests:
-    #### Developer note: If you have both `push` and `pull_request` in the
+    #### Test author: If you have both `push` and `pull_request` in the
     #### `on` section (above), this avoids running double tests when someone
     #### on the team makes a pull request
     # 1: Trigger job on push or dispatch from this repository
@@ -39,7 +39,7 @@ jobs:
         )
     runs-on: ubuntu-latest
 
-    #### Developer note: You can probably leave out these specific
+    #### Test author: You can probably leave out these specific
     #### environment variables. You may not even need the `env`
     #### keyword or values at all. See
     #### https://assemblyline.suffolklitlab.org/docs/alkiln/writing#env-vars
@@ -61,21 +61,21 @@ jobs:
 
       - name: "ALKiln - Start the isolated temporary docassemble server on GitHub"
         id: github_server
-        #### Developer note: you'll need to replace `uses: ./action_for_github_server`
+        #### Test author: you'll need to replace `uses: ./action_for_github_server`
         #### with the path to ALKiln’s repository name and branch name. For example,
         #### for version 5, use the branch name `v5`:
         #### `uses: suffolkLITLab/ALKiln/action_for_github_server@v5`
         uses: ./action_for_github_server
         with:
-          #### Developer note: Set this to "true" to show docker logs and
+          #### Test author: Set this to "true" to show docker logs and
           #### allow ALKiln to create the docker logs output artifact.
           SHOW_DOCKER_OUTPUT: "${{ github.event.inputs.show_docker_output }}"
-          #### Developer note: You can probably leave this out
+          #### Test author: You can probably leave this out
           CONFIG_CONTENTS: "${{ secrets.CONFIG_CONTENTS }}"
       - run: echo "ALKiln finished starting the isolated GitHub docassemble server"
         shell: bash
 
-      #### Developer note: You can probably leave this out
+      #### Test author: You can probably leave this out
       - name: "Add a low-level user and their API key (in an env var)"
         env:
           SERVER_URL: "${{ steps.github_server.outputs.SERVER_URL }}"
@@ -116,19 +116,47 @@ jobs:
 
           echo "NORMAL_USER_API_KEY=$unquoted" >> "$GITHUB_ENV"
 
-      #### Developer note: You can probably leave this out
-      ## Optional debugging to explore things like docker issues
-      #- name: Docker debug tmate session
-      #  #if: ${{ failure() && github.event.inputs.enable_tmate == 'true' }}
-      #  uses: mxschmitt/action-tmate@v3
-
-      #### Developer note: You can probably leave this out
+      #### Test author: You can probably leave this out
       - name: "Create other env vars for our own tests from server output"
         run: |
           echo "USER1_EMAIL=${{ steps.github_server.outputs.DA_ADMIN_EMAIL }}" >> $GITHUB_ENV
           echo "USER1_PASSWORD=${{ steps.github_server.outputs.DA_ADMIN_PASSWORD }}" >> $GITHUB_ENV
 
-      #### Developer note:
+      #### Test author: Ignore this block
+      - name: "Set up npm pack tarball to mimic author install"
+        uses: actions/setup-node@v6
+        with:
+          node-version: "26.x"
+          package-manager-cache: false
+
+      #### Test author: Ignore this block
+      # Use the code in this branch to build the exact tarball that
+      # `npm publish` would upload
+      - name: "Build ALKiln tarball from this commit on PRs"
+        id: pack
+        # During weekly cron jobs, use the npm release instead of our tarball
+        if: github.event_name != 'schedule'
+        run: |
+          # RUNNER_TEMP is "emptied at the beginning and end of each job"
+          # https://docs.github.com/en/actions/reference/workflows-and-actions/variables#:~:text=RUNNER%5FTEMP
+          # Reruns will be fine. No cached file.
+          pack_dir="$RUNNER_TEMP/alkiln-packed"
+          mkdir -p "$pack_dir"
+          # `pack` overwrites pre-exisitng files. Another plus for reruns. See
+          # https://docs.npmjs.com/cli/v9/commands/npm-pack?v=true#description
+          npm pack --pack-destination "$pack_dir"
+
+          tarball="$(ls -t "$pack_dir"/*.tgz | head -n 1)"
+          # Error loudly
+          if [ -z "$tarball"] || [ ! -f "$tarball" ]; then
+            echo "ERROR in our workflow: npm pack failed to create tarball in $pack_dir" >&2
+            exit 60
+          fi
+
+          echo "We packed the tarball at $tarball"
+          echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
+
+      #### Test author:
       #### Example of working with the docker container after it's been
       #### started. For example, you can make more users with different
       #### permissions and passwords
@@ -137,31 +165,39 @@ jobs:
       #    container_name=$(docker ps --format '{{.Names}}' | head -n 1)
       #    echo "container_name is $container_name"
 
+      #### Test author: You can probably leave this out
+      ## Optional debugging to explore things like docker issues
+      #- name: Docker debug tmate session
+      #  #if: ${{ failure() && github.event.inputs.enable_tmate == 'true' }}
+      #  uses: mxschmitt/action-tmate@v3
+
       - name: "Run ALKiln tests"
         if: ${{ success() }}
         id: alkiln
-        #### Developer note: you'll need to replace `uses: ./`
+        #### Test author: you'll need to replace `uses: ./`
         #### with the path to ALKiln’s repository name and branch name. For example,
         #### for version 5, use the branch name `v5`: `uses: suffolkLITLab/ALKiln@v5`
         uses: ./
-        #### Developer note: You can probably leave out this `env` section
+        #### Test author: You can probably leave out this `env` section
         env:
           # Internal: docassemble changes sometimes break @a11y tests. That is
           # a da problem, not ours. We will trigger these tests manually when we
           # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
         with:
-          #### Developer note: Required inputs. See
+          #### Test author: Required inputs. See
           #### https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#sandbox-inputs
           SERVER_URL: "${{ steps.github_server.outputs.SERVER_URL }}"
           DOCASSEMBLE_DEVELOPER_API_KEY: "${{ steps.github_server.outputs.DOCASSEMBLE_DEVELOPER_API_KEY }}"
           INSTALL_METHOD: "server"
-          #### Developer note: You can probably leave the rest out
+          #### Test author: You can probably leave the rest out
           #### To learn more, see https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#optional-inputs
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
-          ALKILN_VERSION: "metadata"
+          # On PRs and dispatch, install the branch's packed tarball
+          # On the scheduled run, fall back to whatever you use today
+          ALKILN_VERSION: "${{ steps.pack.outputs.ALKILN_TARBALL || 'latest' }}"
 
-      #### Developer note: Example of making an issue when tests fail
+      #### Test author: Example of making an issue when tests fail
       #### that includes the text of the failure output file
       #### See https://cli.github.com/manual/gh_issue_create for more details
       - shell: bash

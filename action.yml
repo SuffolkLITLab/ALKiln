@@ -194,7 +194,7 @@ runs:
     - name: "💡 ALK0031 INFO: Run tests"
       if: ${{ success() }}
       env:
-        ALKILN_TAG_EXPRESSION: ${{ inputs.ALKILN_TAG_EXPRESSION || github.event.inputs.tags && format('{0}', github.event.inputs.tags) }}
+        ALKILN_TAG_EXPRESSION: ${{ github.event.inputs.tags && format('{0}', github.event.inputs.tags) || inputs.ALKILN_TAG_EXPRESSION }}
       shell: bash
       run: |
         log="💡 ALK0031 INFO: Run tests"
