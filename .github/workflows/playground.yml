@@ -74,6 +74,7 @@ jobs:
         # During weekly cron jobs, use the npm release instead of our tarball
         if: github.event_name != 'schedule'
         run: |
+          mkdir ./alkiln-packed
           npm pack --pack-destination ./alkiln-packed
           tarball="$(ls -t ./alkiln-packed/*.tgz | head -n 1)"
           echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
