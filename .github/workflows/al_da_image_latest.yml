@@ -19,9 +19,6 @@ on:
         description: 'Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)'
         required: false
         default: false
-      alkiln_version:
-        required: false
-        description: 'Version of ALKiln to use if different from the version of the current commit.'
   schedule:
     - cron: "0 1 * * SUN"
 
@@ -105,21 +102,32 @@ jobs:
 
           echo "NORMAL_USER_API_KEY=$unquoted" >> "$GITHUB_ENV"
 
-      ## Optional debugging to explore things like docker issues
-      #- name: Docker debug tmate session
-      #  #if: ${{ failure() && github.event.inputs.enable_tmate == 'true' }}
-      #  uses: mxschmitt/action-tmate@v3
-
       - name: "Create other env vars for our own tests from server output"
         run: |
           echo "USER1_EMAIL=${{ steps.github_server.outputs.DA_ADMIN_EMAIL }}" >> $GITHUB_ENV
           echo "USER1_PASSWORD=${{ steps.github_server.outputs.DA_ADMIN_PASSWORD }}" >> $GITHUB_ENV
 
-      - name: Find the npm version of ALKiln in this commit
-        shell: bash
+      - name: "Set up npm pack tarball to mimic author install"
+        uses: actions/setup-node@v6
+        with:
+          node-version: "26.x"
+          package-manager-cache: false
+
+      # Use the code in this branch to build the exact tarball that
+      # `npm publish` would upload
+      - name: "Build ALKiln tarball from this commit on PRs"
+        id: pack
+        # During weekly cron jobs, use the npm release instead of our tarball
+        if: github.event_name != 'schedule'
         run: |
-          ALK_VERSION_AT_COMMIT=$(node -e "console.log(require('./package.json').version);")
-          echo "ALK_VERSION_AT_COMMIT=$ALK_VERSION_AT_COMMIT" >> "$GITHUB_ENV"
+          npm pack --pack-destination ./alkiln-packed
+          tarball="$(ls -t ./alkiln-packed/*.tgz | head -n 1)"
+          echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
+
+      ## Optional debugging to explore things like docker issues
+      #- name: Docker debug tmate session
+      #  #if: ${{ failure() && github.event.inputs.enable_tmate == 'true' }}
+      #  uses: mxschmitt/action-tmate@v3
 
       - name: "ALKiln - Run if docassemble packages get installed correctly"
         if: ${{ success() }}
@@ -130,13 +138,6 @@ jobs:
           # a da problem, not ours. We will trigger these tests manually when we
           # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
-          # Set the version of ALKiln in this order of precedence:
-          # 1. Workflow input
-          # 2. GitHub `vars` object
-          # 3. GitHub `secrets` object
-          # 4. The version in the current commit which we calculated above
-          # Avoids devs updating experimental versions manually for feats, fixes
-          ALKILN_VERSION: "${{ (github.event.inputs.alkiln_version && format('{0}', github.event.inputs.alkiln_version)) || vars.ALKILN_VERSION || secrets.ALKILN_VERSION || env.ALK_VERSION_AT_COMMIT }}"
         with:
           # Required inputs. See
           # https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#sandbox-inputs
@@ -144,4 +145,6 @@ jobs:
           DOCASSEMBLE_DEVELOPER_API_KEY: "${{ steps.github_server.outputs.DOCASSEMBLE_DEVELOPER_API_KEY }}"
           INSTALL_METHOD: "server"
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
-          ALKILN_VERSION: "${{ env.ALKILN_VERSION }}"
+          # On PRs and dispatch, install the branch's packed tarball
+          # On the scheduled run, fall back to whatever you use today
+          ALKILN_VERSION: "${{ steps.pack.outputs.ALKILN_TARBALL || 'latest' }}"

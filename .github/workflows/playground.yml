@@ -14,7 +14,7 @@ on:
 jobs:
 
   alkiln-tests:
-    #### Developer note: If you have both `push` and `pull_request` in the
+    #### Test author: If you have both `push` and `pull_request` in the
     #### `on` section (above), this avoids running double tests when someone
     #### editing the repository makes a pull request
     # 1: Trigger job on push or dispatch from this repository
@@ -29,12 +29,13 @@ jobs:
     runs-on: ubuntu-latest
 
     env:
-      #### Developer note: We recommend turning these into environment
+      #### Test author: We recommend turning these into environment
       #### variables before using them as inputs later
       SERVER_URL: ${{ secrets.SERVER_URL }}
       DOCASSEMBLE_DEVELOPER_API_KEY: ${{ secrets.DOCASSEMBLE_DEVELOPER_API_KEY }}
 
-      #### Developer note: Ignore these environment variables
+      #### Test author: You can probably leave out these specific
+      #### environment variables.
       PLAYGROUND_EMAIL: ${{ secrets.PLAYGROUND_EMAIL }}
       PLAYGROUND_PASSWORD: ${{ secrets.PLAYGROUND_PASSWORD }}
       PLAYGROUND_ID: ${{ secrets.PLAYGROUND_ID }}
@@ -55,41 +56,49 @@ jobs:
 
     name: Run ALKiln tests
     steps:
-      #### Developer note: You can probably leave this out
       # Place the root directory in this branch to access relative paths to action files
       - uses: actions/checkout@v7
 
-      #### Developer note: Ignore this block
-      - name: Find the npm version of ALKiln in this commit
-        shell: bash
-        run: |
-          ALK_VERSION_AT_COMMIT=$(node -e "console.log(require('./package.json').version);")
-          echo "ALK_VERSION_AT_COMMIT=$ALK_VERSION_AT_COMMIT" >> "$GITHUB_ENV"
+      #### Test author: Ignore this block
+      - name: "Set up npm pack tarball to mimic author install"
+        uses: actions/setup-node@v6
+        with:
+          node-version: "26.x"
+          package-manager-cache: false
 
-      #### Developer note: you'll need to replace `uses: ./`
+      #### Test author: Ignore this block
+      # Use the code in this branch to build the exact tarball that
+      # `npm publish` would upload
+      - name: "Build ALKiln tarball from this commit on PRs"
+        id: pack
+        # During weekly cron jobs, use the npm release instead of our tarball
+        if: github.event_name != 'schedule'
+        run: |
+          npm pack --pack-destination ./alkiln-packed
+          tarball="$(ls -t ./alkiln-packed/*.tgz | head -n 1)"
+          echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
+
+      #### Test author: you'll need to replace `uses: ./`
       #### with the path to ALKiln’s repository name and branch name. For example,
       #### for version 5, use the branch name `v5`: `uses: suffolkLITLab/ALKiln@v5`
       - uses: ./
-        #### Developer note: You can probably leave out this `env` section
+        #### Test author: You can probably leave this out
         env:
-          # docassemble changes sometimes break @a11y tests. That is
-          # a da problem, not ours. We will trigger these tests manually when we
-          # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
-          # Set the version of ALKiln in this order of precedence:
-          # 1. Workflow input
-          # 2. GitHub `vars` object
-          # 3. GitHub `secrets` object
-          # 4. The version in the current commit which we calculated above
-          # Avoids devs updating experimental versions manually for feats, fixes
-          ALKILN_VERSION: "${{ (github.event.inputs.alkiln_version && format('{0}', github.event.inputs.alkiln_version)) || vars.ALKILN_VERSION || secrets.ALKILN_VERSION || env.ALK_VERSION_AT_COMMIT }}"
+          ALKILN_VERSION: ""
         with:
-          # Required ALKiln inputs. You can read more at
-          # https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#githubNyou-inputs
+          #### Test author: Required ALKiln inputs. You can read more at
+          #### https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#githubNyou-inputs
           SERVER_URL: "${{ env.SERVER_URL }}"
           DOCASSEMBLE_DEVELOPER_API_KEY: "${{ env.DOCASSEMBLE_DEVELOPER_API_KEY }}"
-          #### Developer note: Ignore the rest
-          #### See https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#optional-inputs
+          #### Test author: See https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#optional-inputs
+          #### You can probably leave this out
           ALKILN_MAX_RANDOM_TESTS_PER_SCENARIO: 10
+          # Internal: docassemble changes sometimes break @a11y tests. That is
+          # a da problem, not ours. We will trigger these tests manually when we
+          # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
-          ALKILN_VERSION: "${{ env.ALKILN_VERSION }}"
+          #### Test author: You can probably leave this out
+          # On PRs and dispatch, install the branch's packed tarball
+          # On the scheduled run, fall back to whatever you use today
+          ALKILN_VERSION: "${{ steps.pack.outputs.ALKILN_TARBALL || 'latest' }}"
