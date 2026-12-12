@@ -137,8 +137,13 @@ jobs:
         # During weekly cron jobs, use the npm release instead of our tarball
         if: github.event_name != 'schedule'
         run: |
+          # RUNNER_TEMP is "emptied at the beginning and end of each job"
+          # https://docs.github.com/en/actions/reference/workflows-and-actions/variables#:~:text=RUNNER%5FTEMP
+          # Reruns will be fine. No cached file.
           pack_dir="$RUNNER_TEMP/alkiln-packed"
           mkdir -p "$pack_dir"
+          # `pack` overwrites pre-exisitng files. Another plus for reruns. See
+          # https://docs.npmjs.com/cli/v9/commands/npm-pack?v=true#description
           npm pack --pack-destination "$pack_dir"
 
           tarball="$(ls -t "$pack_dir"/*.tgz | head -n 1)"
