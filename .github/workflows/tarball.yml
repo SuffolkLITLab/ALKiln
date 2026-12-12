@@ -28,7 +28,16 @@ jobs:
         # During weekly cron jobs, use the npm release instead of our tarball
         if: github.event_name != 'schedule'
         run: |
-          mkdir ./alkiln-packed
-          npm pack --pack-destination ./alkiln-packed
-          tarball="$(ls -t ./alkiln-packed/*.tgz | head -n 1)"
+          pack_dir="$RUNNER_TEMP/alkiln-packed"
+          mkdir -p "$pack_dir"
+          npm pack --pack-destination "$pack_dir"
+
+          tarball="$(ls -t "$pack_dir"/*.tgz | head -n 1)"
+          # Error loudly
+          if [ -z "$tarball"] || [ ! -f "$tarball" ]; then
+            echo "ERROR in our workflow: npm pack failed to create tarball in $pack_dir" >&2
+            exit 60
+          fi
+
+          echo "We packed the tarball at $tarball"
           echo "ALKILN_TARBALL=$tarball" >> "$GITHUB_OUTPUT"
