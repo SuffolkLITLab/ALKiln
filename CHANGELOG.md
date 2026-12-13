@@ -49,10 +49,11 @@ Format:
 ### Fixed
 
 - Switches conditionals for ALKILN_TAG_EXPRESSION to the correct order. Manual workflow dispatch inputs, the fields authors get in GitHub when they manually trigger tests, take precedence. That way authors can override their own env vars for one-off tests. The way it was always meant to be. This won't break existing behavior, just gives access to new behavior.
+- Fixes action/download-artifact flaky failures as well as we can until a fix comes from that dependency itself. See [#1137](hhttps://github.com/SuffolkLITLab/ALKiln/issues/1137).
 
 ### Internal
 
-- Removes the need to `npm publish --tag...` for each new experimental ALKiln version and the need to manually edit workflow files in order to develop new features, fixes, etc. Instead, builds a tarball from the current commit's code in the same way npm builds it. That is, build our package as npm does, but locally, for CI tests. Closes [#1135](https://github.com/actions/upload-artifact/issues/835).
+- Removes the need to `npm publish --tag...` for each new experimental ALKiln version and the need to manually edit workflow files in order to develop new features, fixes, etc. Instead, builds a tarball from the current commit's code in the same way npm builds it. That is, build our package as npm does, but locally, for CI tests. Closes [#1135](https://github.com/SuffolkLITLab/ALKiln/issues/1135).
 
 ## [5.17.4] - 2026-12-07
 
