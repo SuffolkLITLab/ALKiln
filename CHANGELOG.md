@@ -44,13 +44,19 @@ Format:
 - 
 -->
 
-<!-- Add metadata to some logs -->
-
 ## [Unreleased]
 
 ### Changed
 
 - A couple prominent logs now contain the version of ALKiln the test runner is currently using and the file in which the artifact is stored. Closes [#970](https://github.com/SuffolkLITLab/ALKiln/issues/970).
+
+### Fixed
+
+- Switches conditionals for ALKILN_TAG_EXPRESSION to the correct order. Manual workflow dispatch inputs, the fields authors get in GitHub when they manually trigger tests, take precedence. That way authors can override their own env vars for one-off tests. The way it was always meant to be. This won't break existing behavior, just gives access to new behavior.
+
+### Internal
+
+- Removes the need to `npm publish --tag...` for each new experimental ALKiln version and the need to manually edit workflow files in order to develop new features, fixes, etc. Instead, builds a tarball from the current commit's code in the same way npm builds it. That is, build our package as npm does, but locally, for CI tests. Closes [#1135](https://github.com/actions/upload-artifact/issues/835).
 
 ## [5.17.4] - 2026-12-07
 
@@ -59,7 +65,7 @@ Format:
 - **BEWARE! Test authors should avoid using** `uses: actions/download-artifact@v8` **in your ALKiln Sandbox tests workflow files**. You may otherwise get flaky failing workflows in GitHub even when all your ALKiln tests pass. See https://github.com/actions/upload-artifact/issues/835. Downgraded `download-artifact` v8 to v7 to match our `upload-artifact` trying to avoid flaky CI errors.
 - Updated dependencies
 - Updated nodejs version
-- Allow servers hosted on http, not just https
+- Allowed servers hosted on http, not just https
 - Tweaked some report messages around sign-in success or failure
 - Print a red "F" that some test failures were missing
 
