@@ -46,6 +46,10 @@ Format:
 
 ## [Unreleased]
 
+### Changed
+
+- A couple prominent logs now contain the version of ALKiln the test runner is currently using and the file in which the artifact is stored. Closes [#970](https://github.com/SuffolkLITLab/ALKiln/issues/970).
+
 ### Fixed
 
 - Switches conditionals for ALKILN_TAG_EXPRESSION to the correct order. Manual workflow dispatch inputs, the fields authors get in GitHub when they manually trigger tests, take precedence. That way authors can override their own env vars for one-off tests. The way it was always meant to be. This won't break existing behavior, just gives access to new behavior.

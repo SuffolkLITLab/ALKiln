@@ -8,17 +8,22 @@ on:
       tags:
         required: False
         description: 'Optional. Use a "tag expression" specify which tagged tests to run (https://cucumber.io/docs/cucumber/api/#tag-expressions)'
+        default: ''
       show_docker_output:
         required: false
         default: false
         type: boolean
         description: 'Show the docker logs while building the GitHub server container. It will also save the docker log artifact. This might show sensitive config information.'
-      #### Test author: You can probably leave this out
+      #### Test author: You can probably ignore the rest of the inputs
       enable_tmate:
         type: boolean
         description: 'Run the build with tmate debugging enabled (https://github.com/marketplace/actions/debugging-with-tmate)'
         required: false
         default: false
+      alkiln_version:
+        description: 'Which version of ALKiln to use. Default is the code in the current commit.'
+        required: false
+        default: ''
   schedule:
     - cron: "0 1 * * SUN"
 
@@ -184,6 +189,7 @@ jobs:
           # a da problem, not ours. We will trigger these tests manually when we
           # want to check up on this.
           ALKILN_TAG_EXPRESSION: "${{ (github.event.inputs.tags && format('{0}', github.event.inputs.tags)) || '(not @error) and (not @temp_error)' }}"
+          ALKILN_VERSION_INPUT: "${{ (github.event.inputs.alkin_version && format('{0}', github.event.inputs.alkin_version)) }}"
         with:
           #### Test author: Required inputs. See
           #### https://assemblyline.suffolklitlab.org/docs/alkiln/writing/#sandbox-inputs
@@ -195,7 +201,7 @@ jobs:
           ALKILN_TAG_EXPRESSION: "${{ env.ALKILN_TAG_EXPRESSION }}"
           # On PRs and dispatch, install the branch's packed tarball
           # On the scheduled run, fall back to whatever you use today
-          ALKILN_VERSION: "${{ steps.pack.outputs.ALKILN_TARBALL || 'latest' }}"
+          ALKILN_VERSION: "${{ env.ALKILN_VERSION_INPUT || steps.pack.outputs.ALKILN_TARBALL || 'latest' }}"
 
       #### Test author: Example of making an issue when tests fail
       #### that includes the text of the failure output file
