@@ -78,6 +78,8 @@ runs:
         log="💡 ALK0023 INFO: Set environment variables and create artifacts folder"
 
         # Human-readable date/time: https://www.shell-tips.com/linux/how-to-format-date-and-time-in-linux-macos-and-bash/#how-to-format-a-date-in-bash
+        # Avoid using a time value set outside this job. It might stay the same
+        # between re-runs, making the name non-unique.
         timestamp="$(date +'%Y-%m-%d at %Hh%Mm%Ss' -u)"
         artifact_folder="alkiln-${timestamp}UTC"
         debug_path="${artifact_folder}/debug_log.txt"
@@ -213,20 +215,77 @@ runs:
     # Upload artifacts that subscribers can download on the Actions summary page
     - name: "💡 ALK0033 INFO: Upload artifacts folder"
       if: ${{ always() }}
+      id: upload
       uses: actions/upload-artifact@v7
       with:
         name: ${{ env.ARTIFACT_FOLDER }}
         path: ./alkiln-*
+        # Fail if no artifacts found
+        if-no-files-found: error
 
-    # Download artifacts folder internally to create action output
-    - name: "💡 ALK0183 INFO: Get uploaded artifacts folder"
-      if: ${{ always() }}
-      uses: actions/download-artifact@v7
+    # Workaround for actions/download-artifact#505. See ALKiln #1137. That is,
+    # upload-artifact doesn't wait for upload-artifact files to finish
+    # uploading and download-artifact doesn't either. We'll handle waiting.
+    - name: "💡 ALK0303 INFO: Wait for artifact to become downloadable"
+      if: ${{ steps.upload.conclusion == 'success' }}
+      id: wait
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        ARTIFACT_ID: ${{ steps.upload.outputs.artifact-id }}
+      run: |
+        set -euo pipefail
+
+        if [[ ! "$ARTIFACT_ID" =~ ^[0-9]+$ ]]; then
+          echo "::error::Unexpected artifact ID '$ARTIFACT_ID' from the upload step."
+          exit 1
+        fi
+
+        url="$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip"
+
+        # Uses GET, not HEAD, because some REST endpoints reject HEAD. Creates
+        # an unnecessary zip since we use action/download-artifact, so we
+        # discard the zip by send it to /dev/null.
+        for delay in 0 1 2 4 8 16; do
+          sleep "$delay"
+
+          # Use an explicit version for the GitHub API since we used a specific
+          # path for `url`. If GitHub stops support, we would supposedly get
+          # a 410 Gone error.
+          status=$(curl --silent --show-error --location \
+            --output /dev/null --write-out '%{http_code}' \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            --header 'X-GitHub-Api-Version: 2022-11-28' \
+            "$url") || status=000
+          if [[ "$status" == 200 ]]; then
+            echo "💡 ALK0304 INFO: Artifact $ARTIFACT_ID is downloadable."
+            exit 0
+          fi
+          if [[ "$status" != 404 ]]; then
+            echo "🤕 ALK0305 ERROR: Artifact $ARTIFACT_ID probe returned HTTP $status. It could be a token or permission problem. See download-artifact#489."
+            exit 1
+          fi
+          echo "💡 ALK0306 INFO: Artifact $ARTIFACT_ID not downloadable (HTTP 404) after a $delay second delay. Retrying."
+        done
+
+        echo "🤕 ALK0307 ERROR: Artifact $ARTIFACT_ID did not become downloadable after ~31s. If there is not enough info above and you really want the artifacts, you can try to re-run the tests. See issues about flaky artifact downloads at actions/download-artifact#505 or actions/upload-artifact#835."
+        exit 1
+
+    # Download artifacts folder internally to create action output.
+    - name: "💡 ALK0183 INFO: Download uploaded artifacts folder"
+      if: ${{ steps.upload.conclusion == 'success' && steps.wait.conclusion == 'success' }}
+      id: download
+      uses: actions/download-artifact@v8
       with:
-        name: ${{ env.ARTIFACT_FOLDER }}
+        # Might as well use a value that will stay unique no matter what else
+        # changes. See download-artifact#491
+        artifact-ids: ${{ steps.upload.outputs.artifact-id }}
+        # Forces artifacts-download to use REST instead of the default internal
+        # artifact service. See download-artifact#505 about flaky failures.
+        github-token: ${{ github.token }}
 
     - name: "💡 ALK0184 INFO: Prepare ALKiln output file paths"
-      if: ${{ always() }}
+      if: ${{ steps.upload.conclusion == 'success' && steps.wait.conclusion == 'success' && steps.download.conclusion == 'success' }}
       id: alkiln_outputs
       shell: bash
       run: |
